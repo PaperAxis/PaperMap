@@ -8,6 +8,7 @@ struct AppearanceView: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var fonts: FontStore
     @State private var openCategory: String?
+    @State private var customOpen = false
     @State private var busy = false
     @State private var error: String?
     @State private var info: String?
@@ -15,6 +16,10 @@ struct AppearanceView: View {
     private let columns = [GridItem(.adaptive(minimum: 52), spacing: 10)]
 
     private var currentThemeId: String? { Appearance.resolvedThemeId(session.user?.theme) }
+
+    /// PaperAxis brand themes stay in view; every other palette sits under "Özel".
+    private var brandCategory: ThemeCategory? { Appearance.categories.first { $0.id == "paperaxis" } }
+    private var customCategories: [ThemeCategory] { Appearance.categories.filter { $0.id != "paperaxis" } }
 
     var body: some View {
         Form {
@@ -44,28 +49,40 @@ struct AppearanceView: View {
                     }
                 }
                 .accessibilityAddTraits(currentThemeId == nil ? .isSelected : [])
-                ForEach(Appearance.categories) { category in
-                    DisclosureGroup(
-                        isExpanded: Binding(
-                            get: { openCategory == category.id },
-                            set: { openCategory = $0 ? category.id : nil }
-                        )
-                    ) {
-                        LazyVGrid(columns: columns, spacing: 10) {
-                            ForEach(category.themes) { theme in
-                                swatch(theme)
-                            }
-                        }
-                        .padding(.vertical, 8)
-                    } label: {
-                        HStack {
-                            Text(category.label).foregroundColor(Pa.text)
-                            Spacer()
-                            Text(verbatim: "\(category.themes.count)")
-                                .paFont(.caption, monospacedDigit: true)
-                                .foregroundColor(Pa.muted)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("PaperAxis")
+                        .paFont(.caption)
+                        .foregroundColor(Pa.muted)
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(brandCategory?.themes ?? []) { theme in
+                            swatch(theme)
                         }
                     }
+                }
+                .padding(.vertical, 4)
+                DisclosureGroup(isExpanded: $customOpen) {
+                    Text("PaperAxis paleti dışındaki renk, gradyan ve erişilebilir temalar.")
+                        .paFont(.caption)
+                        .foregroundColor(Pa.muted)
+                    ForEach(customCategories) { category in
+                        DisclosureGroup(
+                            isExpanded: Binding(
+                                get: { openCategory == category.id },
+                                set: { openCategory = $0 ? category.id : nil }
+                            )
+                        ) {
+                            LazyVGrid(columns: columns, spacing: 10) {
+                                ForEach(category.themes) { theme in
+                                    swatch(theme)
+                                }
+                            }
+                            .padding(.vertical, 8)
+                        } label: {
+                            folderLabel(category.label, count: category.themes.count)
+                        }
+                    }
+                } label: {
+                    folderLabel("Özel", count: customCategories.reduce(0) { $0 + $1.themes.count })
                 }
             } header: {
                 Text("Tema")
@@ -126,9 +143,21 @@ struct AppearanceView: View {
         .navigationTitle("Görünüm")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            if openCategory == nil {
-                openCategory = Appearance.theme(session.user?.theme)?.category ?? "paperaxis"
+            if openCategory == nil, let category = Appearance.theme(session.user?.theme)?.category,
+               category != "paperaxis" {
+                customOpen = true
+                openCategory = category
             }
+        }
+    }
+
+    private func folderLabel(_ title: String, count: Int) -> some View {
+        HStack {
+            Text(title).foregroundColor(Pa.text)
+            Spacer()
+            Text(verbatim: "\(count)")
+                .paFont(.caption, monospacedDigit: true)
+                .foregroundColor(Pa.muted)
         }
     }
 

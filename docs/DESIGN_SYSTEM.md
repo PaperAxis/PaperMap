@@ -69,6 +69,23 @@ ink/Blue Light 6.54. Üretilen 150 temanın ölçümleri `harden()` içinde
 - Gradyan yalnız kullanıcının seçtiği gradyan temalarda; profil banner'ı
   boşken düz `--surface-2`.
 
+## Tema seçici: PaperAxis ve Özel
+
+Tema seçici (web `components/ThemePicker.jsx`, Android
+`ui/profile/AppearancePicker.kt`, iOS `Views/Profile/AppearanceView.swift`)
+iki gruptan oluşur:
+
+| Grup | İçerik | Davranış |
+|---|---|---|
+| **PaperAxis** | PaperAxis Aydınlık, PaperAxis Koyu | Her zaman görünür, geniş kutular |
+| **Özel** | Aydınlık, Karanlık, Aydınlık gradyan, Karanlık gradyan, Erişilebilir aydınlık, Erişilebilir karanlık (150 tema) | Tek klasör; içinde kategori başına alt klasör. Seçili tema buradaysa açık başlar |
+
+Gradyanlar ve PaperAxis paleti dışındaki tonlar marka kimliğinin parçası
+değildir; yalnız kullanıcının bilinçli seçimi olarak "Özel" altında durur.
+Gruplama yalnız arayüzdedir: tema kimlikleri değişmedi, kayıtlı seçimler
+aynen çalışır. Web'de grup tanımı `themes.js` içindeki `THEME_GROUPS`,
+`CUSTOM_CATEGORIES` ve `themeGroup()`.
+
 ## Eski tercihler
 
 Kayıtlı eski değerler kaybolmaz, `resolveThemeId()` en yakın temaya eşler:

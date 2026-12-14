@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.paperaxis.papermap.ui.common.AppIcon
 import com.paperaxis.papermap.ui.common.IconStyle
@@ -46,7 +47,11 @@ import com.paperaxis.papermap.ui.theme.ThemeDef
 import com.paperaxis.papermap.ui.theme.fontFamilyFor
 import com.paperaxis.papermap.ui.theme.resolveFontId
 
-/** Category folders of the web theme catalog, plus "follow the device" (web components/ThemePicker.jsx). */
+/**
+ * PaperAxis brand themes stay in view; every other palette (plain, gradient,
+ * accessible) sits in one "Özel" folder with a sub-folder per category, plus
+ * "follow the device" (web components/ThemePicker.jsx).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemePicker(value: String?, onSelect: (String) -> Unit) {
@@ -54,7 +59,11 @@ fun ThemePicker(value: String?, onSelect: (String) -> Unit) {
     val catalog = remember { ThemeCatalog.get(context) }
     val followsSystem = value.isNullOrBlank() || value == SYSTEM_THEME
     val current = if (followsSystem) null else catalog.find(value)
-    var open by rememberSaveable { mutableStateOf(current?.category ?: "paperaxis") }
+    val inCustom = current != null && current.category != BRAND_CATEGORY
+    var customOpen by rememberSaveable { mutableStateOf(inCustom) }
+    var open by rememberSaveable { mutableStateOf(if (inCustom) current!!.category else "") }
+    val customCategories = catalog.categories.filter { it.key != BRAND_CATEGORY }
+    val customCount = customCategories.sumOf { catalog.inCategory(it.key).size }
 
     Column(Modifier.fillMaxWidth()) {
         Text(
@@ -68,40 +77,81 @@ fun ThemePicker(value: String?, onSelect: (String) -> Unit) {
             label = { Text("Cihaz temasını izle") },
             modifier = Modifier.padding(top = 4.dp),
         )
-        catalog.categories.forEach { cat ->
-            val themes = catalog.inCategory(cat.key)
-            if (themes.isEmpty()) return@forEach
-            val expanded = open == cat.key
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { open = if (expanded) "" else cat.key }
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(cat.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(
-                    themes.size.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                AppIcon(
-                    if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
-                    contentDescription = null,
-                )
+        Text(
+            "PAPERAXIS",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            catalog.inCategory(BRAND_CATEGORY).forEach { t ->
+                ThemeSwatch(t, selected = t.id == current?.id, wide = true) { onSelect(t.id) }
             }
-            if (expanded) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                ) {
-                    themes.forEach { t ->
-                        ThemeSwatch(t, selected = t.id == current?.id, wide = cat.key == "paperaxis") { onSelect(t.id) }
+        }
+        FolderHeader("Özel", customCount, customOpen, MaterialTheme.typography.titleMedium) {
+            customOpen = !customOpen
+        }
+        if (customOpen) {
+            Text(
+                "PaperAxis paleti dışındaki renk, gradyan ve erişilebilir temalar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Column(Modifier.padding(start = 12.dp)) {
+                customCategories.forEach { cat ->
+                    val themes = catalog.inCategory(cat.key)
+                    if (themes.isEmpty()) return@forEach
+                    val expanded = open == cat.key
+                    FolderHeader(cat.label, themes.size, expanded, MaterialTheme.typography.titleSmall) {
+                        open = if (expanded) "" else cat.key
+                    }
+                    if (expanded) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        ) {
+                            themes.forEach { t ->
+                                ThemeSwatch(t, selected = t.id == current?.id, wide = false) { onSelect(t.id) }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+private const val BRAND_CATEGORY = "paperaxis"
+
+@Composable
+private fun FolderHeader(
+    label: String,
+    count: Int,
+    expanded: Boolean,
+    style: TextStyle,
+    onToggle: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = style, modifier = Modifier.weight(1f))
+        Text(
+            count.toString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AppIcon(
+            if (expanded) Lucide.ChevronDown else Lucide.ChevronRight,
+            contentDescription = null,
+        )
     }
 }
 
