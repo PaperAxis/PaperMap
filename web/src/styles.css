@@ -1352,6 +1352,36 @@ form.card {
   overflow: hidden;
 }
 
+/* PaperAxis brand themes: always visible, above the "Özel" folder */
+.theme-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-group .theme-grid {
+  padding: 0;
+  background: none;
+}
+
+/* "Özel": every non-brand palette, one sub-folder per category */
+.theme-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+  background: var(--card);
+}
+
+.theme-custom-note {
+  font-size: 14px;
+}
+
+.theme-subcat .theme-cat-head {
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .theme-cat-head {
   width: 100%;
   background: var(--card);

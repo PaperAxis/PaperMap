@@ -611,6 +611,17 @@ const CATEGORY_LABELS = {
   "a11y-light": "Erişilebilir aydınlık",
   "a11y-dark": "Erişilebilir karanlık"
 };
+// Two top-level groups: the PaperAxis brand themes, and every other palette
+// (plain, gradient, accessible) gathered under "Özel" as a single folder.
+// Gradients and off-brand hues stay a user choice outside the brand palette.
+const CUSTOM_CATEGORIES = CATEGORY_ORDER;
+const THEME_GROUPS = [
+  { key: "paperaxis", label: "PaperAxis", categories: ["paperaxis"] },
+  { key: "custom", label: "Özel", categories: CUSTOM_CATEGORIES }
+];
+function themeGroup(category) {
+  return category === "paperaxis" ? "paperaxis" : "custom";
+}
 function themeHex(v) {
   return rgbToHex(rgbOf(v));
 }
@@ -692,7 +703,9 @@ export {
   ALL_THEMES,
   BRAND_THEME_ID,
   CATEGORY_LABELS,
+  CUSTOM_CATEGORIES,
   DEFAULT_THEME,
+  THEME_GROUPS,
   bandGrounds,
   getTheme,
   harden,
@@ -701,6 +714,7 @@ export {
   resolveThemeId,
   themeGrounds,
   themeHex,
+  themeGroup,
   themeStyle,
   themesByCategory
 };
