@@ -5,7 +5,7 @@ import Credit from '../components/Credit.jsx';
 // Public privacy policy (Play Console "Privacy policy" URL: /gizlilik).
 // Describes what the code actually collects; keep it in step with
 // server/prisma/schema.prisma and the native apps.
-// TEYİT: legal entity name, address and hosting location before publishing.
+// TEYİT: minimum age before publishing.
 export default function Privacy() {
   return (
     <div className="page legal">
@@ -88,7 +88,11 @@ export default function Privacy() {
           Harita, uydu ve yükseklik görüntüleri PaperAxis sunucuları üzerinden sunulur;
           baktığın bölge harita sağlayıcılarına iletilmez.
         </p>
-        {/* TEYİT: hosting provider and server location (data transfer abroad, KVKK art. 9) */}
+        <p>
+          Sunucularımız Türkiye'dedir ve Hosting Dünyam altyapısında barındırılır; hesap,
+          konum ve mesaj verilerin Türkiye'de saklanır. Yurt dışına aktarım yalnızca yukarıda
+          sayılan Google hizmetleri kullanıldığında, o hizmetin gerektirdiği kadar olur.
+        </p>
       </section>
 
       <section>
