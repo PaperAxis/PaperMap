@@ -2,7 +2,9 @@ name: Native Sürüm (APK + IPA)
 
 # apps/android (Kotlin/Compose) ve apps/ios (SwiftUI) native uygulamalarını
 # GitHub'ın runner'larında derler.
-#  - main ve çalışma dallarında (ccr-*, dev): yalnızca derleme denetimi.
+#  - main, çalışma dalları (ccr-*, dev) ve PR'lar: yalnızca derleme denetimi.
+#  - Android iki tür derlenir: direct (APK, kendini günceller) ve play (AAB,
+#    Google Play için; güncelleyici ve REQUEST_INSTALL_PACKAGES yok).
 #  - "v*" etiketi ya da elle çalıştırma (Actions > Run workflow): GitHub Release
 #    + PaperUpdates (papermap-android) + AltStore kaynağı.
 #  - Elle çalıştırmada "version" (ör. 3.0.0) girilirse sürüm odur; iş akışı
@@ -20,6 +22,11 @@ on:
       - '.github/workflows/native-release.yml'
     tags:
       - 'v*'
+  # Build check only (PUBLISH stays false): no Release, PaperUpdates or AltStore.
+  pull_request:
+    paths:
+      - 'apps/**'
+      - '.github/workflows/native-release.yml'
   workflow_dispatch:
     inputs:
       version:
@@ -133,17 +140,22 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          gradle assembleRelease --no-daemon --stacktrace \
+          # direct: APK (GitHub Release + PaperUpdates). play: AAB for Google Play,
+          # without the self-updater and REQUEST_INSTALL_PACKAGES.
+          gradle assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace \
             -PversionCode=$((200 + VERSION_CODE)) -PversionName="$APP_VERSION"
-          ls -la app/build/outputs/apk/release/
+          ls -la app/build/outputs/apk/direct/release/ app/build/outputs/bundle/playRelease/
 
       - name: İmzayı doğrula
         if: env.KEYSTORE_FILE != ''
         run: |
-          APK=apps/android/app/build/outputs/apk/release/app-release.apk
+          APK=apps/android/app/build/outputs/apk/direct/release/app-direct-release.apk
+          AAB=apps/android/app/build/outputs/bundle/playRelease/app-play-release.aab
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           "${BUILD_TOOLS}apksigner" verify --print-certs "$APK" | head -3
+          jarsigner -verify "$AAB" | tail -1
           cp "$APK" "$GITHUB_WORKSPACE/PaperMap-$APP_VERSION.apk"
+          cp "$AAB" "$GITHUB_WORKSPACE/PaperMap-$APP_VERSION-play.aab"
           rm -f "$KEYSTORE_FILE"
 
       - name: PaperUpdates'e yayınla
@@ -179,6 +191,16 @@ jobs:
           ' "$OUT" "$PKG" "$APP_VERSION" "$((200 + VERSION_CODE))"
           curl -fsSL https://updates.paperaxis.com/paperaxis-upload.sh -o "$RUNNER_TEMP/paperaxis-upload.sh"
           bash "$RUNNER_TEMP/paperaxis-upload.sh" "$OUT" --version "$APP_VERSION"
+
+      # Google Play bundle: a workflow artifact only, uploaded to Play Console by hand.
+      - name: Play AAB'yi sakla
+        if: env.KEYSTORE_FILE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaperMap-${{ env.APP_VERSION }}-play-aab
+          path: PaperMap-${{ env.APP_VERSION }}-play.aab
+          retention-days: 30
+          if-no-files-found: error
 
       - name: APK'yı Release'e yükle
         if: env.PUBLISH == 'true' && env.KEYSTORE_FILE != ''

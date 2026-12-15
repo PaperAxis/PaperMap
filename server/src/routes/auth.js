@@ -380,4 +380,28 @@ router.delete('/profile/avatar', requireAuth, async (req, res) => {
   res.json({ user: publicUser(user) });
 });
 
+// Delete own account. Accounts with a password confirm with it; accounts opened
+// through Google/PaperApp (no password yet) confirm by typing their username.
+// Every row tied to the user is removed by the schema's onDelete: Cascade,
+// including families they own; uploaded avatar and banner files are unlinked.
+router.delete('/account', requireAuth, async (req, res) => {
+  const { password, confirm } = req.body || {};
+  const user = await prisma.user.findUnique({ where: { id: req.userId } });
+  if (!user) {
+    return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+  }
+  if (user.hasPassword) {
+    if (!password || !(await verifyPassword(password, user.passwordHash))) {
+      // 400: istemciler 401'i oturum sonu sayip cikis yaptiriyor.
+      return res.status(400).json({ error: 'Şifre hatalı' });
+    }
+  } else if (String(confirm || '').trim().toLowerCase() !== user.username.toLowerCase()) {
+    return res.status(400).json({ error: 'Onay için kullanıcı adını yaz' });
+  }
+  await prisma.user.delete({ where: { id: user.id } });
+  deleteUpload(user.avatarPath);
+  deleteUpload(user.bannerPath);
+  res.json({ ok: true });
+});
+
 export default router;

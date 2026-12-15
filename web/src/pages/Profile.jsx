@@ -10,6 +10,7 @@ import ThemePicker from '../components/ThemePicker.jsx';
 import Credit from '../components/Credit.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
 import LinkedAccounts from '../components/LinkedAccounts.jsx';
+import DeleteAccount from '../components/DeleteAccount.jsx';
 import { SSO_LABELS } from '../lib/sso.js';
 
 const STATUS_PRESETS = ['Evdeyim', 'Yoldayım', 'İşteyim', 'Müsait değilim'];
@@ -609,6 +610,8 @@ export default function Profile() {
           {user.hasPassword === false ? 'Şifreyi belirle' : 'Şifreyi değiştir'}
         </button>
       </form>
+
+      <DeleteAccount onError={fail} />
       <Credit />
     </div>
   );

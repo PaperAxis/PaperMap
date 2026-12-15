@@ -97,6 +97,7 @@ fun ProfileScreen(vm: AppViewModel, user: User) {
         vm.refreshShareLinks()
     }
     var confirmLogout by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) vm.uploadAvatar(uri)
@@ -217,6 +218,9 @@ fun ProfileScreen(vm: AppViewModel, user: User) {
             TextButton(onClick = { confirmLogout = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
                 Text("Oturumu kapat", color = MaterialTheme.colorScheme.error)
             }
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                Text("Hesabı sil", color = MaterialTheme.colorScheme.error)
+            }
 
             HorizontalDivider(
                 modifier = Modifier.padding(top = 24.dp),
@@ -224,6 +228,16 @@ fun ProfileScreen(vm: AppViewModel, user: User) {
             )
             About()
         }
+    }
+
+    if (confirmDelete) {
+        DeleteAccountDialog(
+            hasPassword = user.hasPassword,
+            username = user.username.orEmpty(),
+            busy = busy,
+            onConfirm = vm::deleteAccount,
+            onDismiss = { confirmDelete = false },
+        )
     }
 
     if (confirmLogout) {
@@ -480,6 +494,46 @@ private fun ShareLinksCard(vm: AppViewModel, busy: Boolean) {
             }
         }
     }
+}
+
+@Composable
+private fun DeleteAccountDialog(
+    hasPassword: Boolean,
+    username: String,
+    busy: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var secret by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Hesabı sil") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Hesabın, konum geçmişin, kayıtlı yerlerin, mesajların ve arkadaşlıkların kalıcı olarak " +
+                        "silinir. Sahibi olduğun aileler de tüm üyeleri için silinir. Bu işlem geri alınamaz.",
+                )
+                if (hasPassword) {
+                    PasswordField(secret, { secret = it }, "Onay için şifren", Modifier.fillMaxWidth())
+                } else {
+                    OutlinedTextField(
+                        value = secret,
+                        onValueChange = { secret = it },
+                        label = { Text("Onay için kullanıcı adın ($username)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(secret) }, enabled = !busy && secret.isNotBlank()) {
+                Text("Kalıcı olarak sil", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Vazgeç") } },
+    )
 }
 
 @Composable

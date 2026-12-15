@@ -482,6 +482,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         _message.value = "Doğrulama e-postası gönderildi."
     }
 
+    /** Deletes the account (password, or username for accounts without one), then signs out. */
+    fun deleteAccount(secret: String) = launchAction {
+        val user = currentUser() ?: return@launchAction
+        require(secret.isNotBlank()) { if (user.hasPassword) "Şifreni gir" else "Kullanıcı adını yaz" }
+        if (user.hasPassword) api.deleteAccount(secret, null) else api.deleteAccount(null, secret.trim())
+        signOut()
+        _message.value = "Hesabın silindi."
+    }
+
     fun changePassword(current: String, new: String, onDone: () -> Unit) = launchAction {
         val user = currentUser() ?: return@launchAction
         val firstPassword = !user.hasPassword

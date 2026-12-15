@@ -96,6 +96,11 @@ struct ProfileView: View {
 
             Section {
                 Button("Oturumu kapat", role: .destructive) { confirmLogout = true }
+                NavigationLink {
+                    DeleteAccountView()
+                } label: {
+                    Text("Hesabı sil").foregroundColor(Pa.danger)
+                }
             }
         }
         .navigationTitle("Profil")
