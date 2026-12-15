@@ -114,3 +114,30 @@ yeni kimlikleri zaten kabul ediyor.
   yedek yazı tipiyle önizlenir.
 - PaperMap henüz PaperApp'in `GET/PUT /api/oidc/appearance` ucuyla senkron
   değil; kimlikler aynı olduğu için bağlanması tek adım.
+
+## Giriş ekranı (bilinçli istisna)
+
+Giriş ve kayıt ekranları iki parçalıdır: solda (mobilde üstte) PaperAxis
+ink zeminli bir vitrin paneli, sağda form (`components/AuthShowcase.jsx`).
+Panel, ürünün ne yaptığını tek bakışta anlatan bir harita çizimidir: sokaklar,
+bloklar, kendini çizen bir rota ve rota boyunca ilerleyen kişi işaretleri.
+
+**Standarttan sapma.** PaperAxis hareket kuralı geçişleri 150–300 ms ile ve
+işlevi açıklayan geçişlerle sınırlar. Bu paneldeki rota çizimi ve işaret
+hareketi 6 saniyelik sonsuz döngüdür. Ürün sahibi kararıyla (15 Aralık 2026)
+giriş ekranının daha canlı görünmesi için bilinçli olarak kabul edildi.
+Sınırları:
+
+- Yalnız giriş ve kayıt ekranında; uygulamanın içinde döngüsel hareket yok.
+- Hareket yalnız CSS (`stroke-dashoffset`, `offset-distance`); degrade, glow,
+  blur, bulanık leke kullanılmaz.
+- `prefers-reduced-motion` açıkken sahne son karede durur.
+- Çizim dekoratiftir (`aria-hidden`); mesajı başlık ve açıklama taşır.
+- Bu çizim Axis Grid değildir: çizgiler harita sokaklarıdır, sayfa kolonlarına
+  oturmaz.
+- Panel renkleri seçili temadan bağımsız marka değerleridir
+  (`--showcase-*` tokenları, ink üzerinde ölçülmüş: metin 15.93, ikincil metin
+  6.42, Blue Light 6.54).
+
+Form alanları açılışta bir kez, 250 ms'lik kademeli geçişle belirir; bu
+standart içindedir.
