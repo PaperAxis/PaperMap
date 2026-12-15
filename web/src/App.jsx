@@ -27,6 +27,8 @@ const Forgot = lazy(() => import('./pages/Forgot.jsx'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword.jsx'));
 const VerifyEmail = lazy(() => import('./pages/VerifyEmail.jsx'));
 const SsoReturn = lazy(() => import('./pages/SsoReturn.jsx'));
+const Privacy = lazy(() => import('./pages/Privacy.jsx'));
+const AccountDeletion = lazy(() => import('./pages/AccountDeletion.jsx'));
 
 function Shell({ children }) {
   return (
@@ -61,6 +63,8 @@ export default function App() {
               <Route path="/reset/:token" element={<ResetPassword />} />
               <Route path="/verify/:token" element={<VerifyEmail />} />
               <Route path="/sso" element={<SsoReturn />} />
+              <Route path="/gizlilik" element={<Privacy />} />
+              <Route path="/hesap-silme" element={<AccountDeletion />} />
               <Route path="/" element={<Protected><MapView /></Protected>} />
               <Route path="/friends" element={<Protected><Friends /></Protected>} />
               <Route path="/family" element={<Protected><Family /></Protected>} />

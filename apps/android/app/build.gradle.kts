@@ -22,12 +22,12 @@ val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 
 android {
     namespace = "com.paperaxis.papermap"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.paperaxis.papermap"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
@@ -36,6 +36,20 @@ android {
             "UPDATES_FEED",
             "\"https://updates.paperaxis.com/papermap-android/\"",
         )
+    }
+
+    // direct: APK for GitHub Releases / PaperUpdates, updates itself after the user confirms.
+    // play: AAB for Google Play; no self-update and no REQUEST_INSTALL_PACKAGES.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("direct") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "distribution"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
     }
 
     signingConfigs {

@@ -249,3 +249,58 @@ struct PasswordView: View {
         }
     }
 }
+
+/// Self-service account deletion (web: components/DeleteAccount.jsx).
+struct DeleteAccountView: View {
+    @EnvironmentObject private var session: Session
+    @State private var secret = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var confirm = false
+
+    private var hasPassword: Bool { session.user?.passwordSet ?? true }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Hesabın, konum geçmişin, kayıtlı yerlerin, mesajların ve arkadaşlıkların kalıcı olarak silinir. Sahibi olduğun aileler de tüm üyeleri için silinir. Bu işlem geri alınamaz.")
+                    .paFont(.subheadline)
+                    .foregroundColor(Pa.muted)
+                if hasPassword {
+                    LabeledField(label: "Onay için şifren", text: $secret, secure: true, contentType: .password)
+                } else {
+                    LabeledField(
+                        label: "Onay için kullanıcı adın (\(session.user?.username ?? ""))",
+                        text: $secret, secure: false, contentType: .username
+                    )
+                }
+                if let error { ErrorText(message: error) }
+                Button(role: .destructive) {
+                    confirm = true
+                } label: {
+                    if busy { ProgressView() } else { Text("Hesabımı kalıcı olarak sil") }
+                }
+                .disabled(busy || secret.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(24)
+        }
+        .background(Pa.bg.ignoresSafeArea())
+        .navigationTitle("Hesabı sil")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Hesabın kalıcı olarak silinsin mi?", isPresented: $confirm, titleVisibility: .visible) {
+            Button("Kalıcı olarak sil", role: .destructive) { Task { await submit() } }
+            Button("Vazgeç", role: .cancel) {}
+        }
+    }
+
+    @MainActor
+    private func submit() async {
+        busy = true
+        defer { busy = false }
+        do {
+            try await session.deleteAccount(secret: hasPassword ? secret : secret.trimmingCharacters(in: .whitespaces))
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+}

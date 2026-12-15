@@ -105,6 +105,19 @@ final class Session: ObservableObject {
         if user?.passwordSet == false { user?.hasPassword = true }
     }
 
+    /// DELETE /api/auth/account: password accounts confirm with the password, others with the username.
+    func deleteAccount(secret: String) async throws {
+        struct Body: Encodable { let password: String?; let confirm: String? }
+        let withPassword = user?.passwordSet ?? true
+        // Not through api(): a wrong password must not sign out.
+        let _: EmptyResponse = try await APIClient.send(
+            "DELETE", "/api/auth/account",
+            body: Body(password: withPassword ? secret : nil, confirm: withPassword ? nil : secret),
+            token: token
+        )
+        logout()
+    }
+
     func resendVerification() async throws {
         let _: EmptyResponse = try await api("POST", "/api/auth/verify/resend")
     }

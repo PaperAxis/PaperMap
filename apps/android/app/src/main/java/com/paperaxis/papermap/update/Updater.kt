@@ -32,6 +32,8 @@ class Updater(
     private val session: SessionStore,
 ) {
     suspend fun check(force: Boolean = false): AndroidRelease? = withContext(Dispatchers.IO) {
+        // Play builds update only through Google Play (Device and Network Abuse policy).
+        if (!BuildConfig.SELF_UPDATE) return@withContext null
         val now = System.currentTimeMillis()
         if (!force && now - session.updateCheckedAt() < DAY_MS) return@withContext null
         val req = Request.Builder()

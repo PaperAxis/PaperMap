@@ -141,6 +141,14 @@ class ApiClient(private val session: SessionStore) {
         })
     }
 
+    /** DELETE /api/auth/account: password for password accounts, else the username as [confirm]. */
+    suspend fun deleteAccount(password: String?, confirm: String?) {
+        call("DELETE", "/api/auth/account", buildJsonObject {
+            if (password != null) put("password", password)
+            if (confirm != null) put("confirm", confirm)
+        })
+    }
+
     /** PATCH /api/auth/profile with any of displayName, username, avatarColor, statusText, theme, fontPref, iconStyle. */
     suspend fun updateProfile(patch: JsonObject): User =
         send<UserResponse>("PATCH", "/api/auth/profile", patch).user
