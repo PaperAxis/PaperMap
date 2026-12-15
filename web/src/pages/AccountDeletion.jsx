@@ -41,10 +41,13 @@ export default function AccountDeletion() {
           Hesap bilgilerin, profil görsellerin, konumun ve konum geçmişin, mesajların, kayıtlı
           yerlerin, bölge uyarıların, buluşmaların, konum bağlantıların, arkadaşlıkların, aile
           üyeliklerin ve bildirim kimliklerin hemen ve kalıcı olarak silinir. Sahibi olduğun
-          aileler tüm üyeleri için silinir. Silinen veriler geri getirilemez; ayrıca
-          saklanan bir kopya tutulmaz.
+          aileler tüm üyeleri için silinir. Silinen veriler geri getirilemez.
         </p>
-        {/* TEYİT: database backup retention, if backups exist the period must be stated here */}
+        <p>
+          Veritabanının şifreli yedekleri 7 gün tutulur; silinen verilerin bu yedeklerdeki
+          kopyaları da en geç 7 gün içinde ortadan kalkar. Yedekler yalnızca arıza durumunda
+          sistemi geri yüklemek için kullanılır.
+        </p>
       </section>
 
       <Credit />

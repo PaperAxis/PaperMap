@@ -5,7 +5,7 @@ import Credit from '../components/Credit.jsx';
 // Public privacy policy (Play Console "Privacy policy" URL: /gizlilik).
 // Describes what the code actually collects; keep it in step with
 // server/prisma/schema.prisma and the native apps.
-// TEYİT: minimum age before publishing.
+// Play target audience: 13+ (family location sharing, not a monitoring app).
 export default function Privacy() {
   return (
     <div className="page legal">
@@ -99,6 +99,7 @@ export default function Privacy() {
         <h2>Saklama ve silme</h2>
         <p>
           Konum geçmişi 30 gün saklanır. Diğer veriler hesabın açık olduğu sürece saklanır.
+          Veritabanının şifreli yedekleri 7 gün tutulur.
           Hesabını sildiğinde tüm veriler kalıcı olarak silinir; nasıl yapılacağı{' '}
           <Link to="/hesap-silme">hesap silme</Link> sayfasında.
         </p>
@@ -115,8 +116,14 @@ export default function Privacy() {
 
       <section>
         <h2>Çocuklar</h2>
-        <p>PaperMap 13 yaşın altındaki çocuklara yönelik değildir.</p>
-        {/* TEYİT: minimum age (Play target audience answer must match) */}
+        <p>
+          PaperMap 13 yaş ve üzeri kullanıcılar için tasarlanmıştır. 13 yaşından küçük bir
+          çocuk PaperMap'i yalnızca velisinin ya da vasisinin izniyle kullanabilir; bu
+          durumda hesabı veli açar, çocuğun hangi kişilerle konum paylaştığını veli belirler
+          ve yönetir. Velinin izni olmadan açıldığını öğrendiğimiz bir çocuk hesabını sileriz.
+          Veli olarak bir talebin varsa{' '}
+          <a href="mailto:kvkk@paperaxis.com">kvkk@paperaxis.com</a> adresine yazabilirsin.
+        </p>
       </section>
 
       <Credit />
