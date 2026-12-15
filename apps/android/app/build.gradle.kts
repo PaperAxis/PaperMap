@@ -74,7 +74,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Native symbols (MapLibre) go into the AAB so Play can symbolicate native crashes.
+            // Adds native symbols to the AAB for any unstripped .so. MapLibre and AndroidX ship
+            // prebuilt stripped libraries, so today this yields nothing; kept for future native code.
             ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (!keystoreFile.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
