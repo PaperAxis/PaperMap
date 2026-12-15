@@ -495,7 +495,10 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
                 }
             } else if (user.sharingEnabled && !backgroundGranted && Build.VERSION.SDK_INT >= 29) {
                 InfoCard(
-                    text = "Uygulama kapalıyken de paylaşmak için konum iznini \"Her zaman izin ver\" yap.",
+                    // Prominent disclosure required by Google Play for ACCESS_BACKGROUND_LOCATION.
+                    text = "PaperMap, konum paylaşımın açıkken uygulama kapalıyken veya kullanılmıyorken bile " +
+                        "konum verini toplar ve yalnızca seçtiğin kişilerle paylaşır. Bunun için konum iznini " +
+                        "\"Her zaman izin ver\" yap.",
                     action = "Ayarla",
                 ) {
                     backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
