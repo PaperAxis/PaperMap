@@ -1898,6 +1898,10 @@ input[type='range'] {
   color: var(--accent);
 }
 
+.credit a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 /* --- Sign-in / sign-up split screen (components/AuthShowcase.jsx) ---
  * The showcase keeps the brand ink panel whatever theme is selected.
  * Looping scene motion is a documented exception (docs/DESIGN_SYSTEM.md). */
