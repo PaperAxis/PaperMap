@@ -23,6 +23,8 @@ val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 android {
     namespace = "com.paperaxis.papermap"
     compileSdk = 36
+    // Must match the NDK installed in .github/workflows/native-release.yml.
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.paperaxis.papermap"
