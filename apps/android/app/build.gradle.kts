@@ -65,7 +65,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks the app; AGP puts mapping.txt into the AAB for Play crash reports.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Native symbols (MapLibre) go into the AAB so Play can symbolicate native crashes.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (!keystoreFile.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
