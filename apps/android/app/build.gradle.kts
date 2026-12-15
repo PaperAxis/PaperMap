@@ -23,6 +23,8 @@ val keystoreFile: String? = System.getenv("KEYSTORE_FILE")
 android {
     namespace = "com.paperaxis.papermap"
     compileSdk = 36
+    // Must match the NDK installed in .github/workflows/native-release.yml.
+    ndkVersion = "27.0.12077973"
 
     defaultConfig {
         applicationId = "com.paperaxis.papermap"
@@ -65,7 +67,16 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks the app; AGP puts mapping.txt into the AAB for Play crash reports.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Adds native symbols to the AAB for any unstripped .so. MapLibre and AndroidX ship
+            // prebuilt stripped libraries, so today this yields nothing; kept for future native code.
+            ndk { debugSymbolLevel = "SYMBOL_TABLE" }
             if (!keystoreFile.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
