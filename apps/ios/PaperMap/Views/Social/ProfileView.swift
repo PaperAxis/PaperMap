@@ -92,6 +92,8 @@ struct ProfileView: View {
                 Text("Bir PaperAxis ürünüdür.").foregroundColor(Pa.text)
                 Text(verbatim: "© 2026 PaperAxis. Tüm hakları saklıdır.").paFont(.caption).foregroundColor(Pa.muted)
                 Link("info@paperaxis.com", destination: URL(string: "mailto:info@paperaxis.com")!)
+                Link("Gizlilik politikası", destination: Config.apiBase.appendingPathComponent("gizlilik"))
+                Link("Hesap silme", destination: Config.apiBase.appendingPathComponent("hesap-silme"))
             }
 
             Section {
