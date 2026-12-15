@@ -1897,3 +1897,201 @@ input[type='range'] {
 .legal a {
   color: var(--accent);
 }
+
+/* --- Sign-in / sign-up split screen (components/AuthShowcase.jsx) ---
+ * The showcase keeps the brand ink panel whatever theme is selected.
+ * Looping scene motion is a documented exception (docs/DESIGN_SYSTEM.md). */
+:root {
+  --showcase-bg: #171918;       /* Pure Ink */
+  --showcase-text: #f5f3ee;     /* Paper White, 15.93 on ink */
+  --showcase-muted: #9a9d96;    /* graphite-light, 6.42 on ink */
+  --showcase-line: #3a3e3c;     /* ink-border, decorative */
+  --showcase-block: #232625;    /* ink-surface */
+  --showcase-accent: #7a9bf0;   /* Blue Light, 6.54 on ink */
+}
+
+.auth-split {
+  justify-content: flex-start;
+  padding: 0;
+  gap: 0;
+}
+
+.auth-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 16px;
+}
+
+.auth-showcase {
+  position: relative;
+  width: 100%;
+  padding-top: 160px; /* room for the scene above the text on small screens */
+  background: var(--showcase-bg);
+  color: var(--showcase-text);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.auth-scene {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 160px;
+  pointer-events: none;
+}
+
+.scene-grid line {
+  stroke: var(--showcase-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-blocks rect {
+  fill: var(--showcase-block);
+}
+
+.scene-route {
+  fill: none;
+  stroke: var(--showcase-accent);
+  stroke-width: 1.4; /* user units: dash animation needs scaling strokes */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: scene-draw 6s var(--ease) infinite;
+}
+
+.scene-route-b {
+  stroke: var(--showcase-muted);
+  stroke-width: 0.9;
+  animation-delay: 1.5s;
+}
+
+.scene-dest circle:first-child {
+  fill: none;
+  stroke: var(--showcase-accent);
+  stroke-width: 2;
+}
+
+.scene-dest circle:last-child {
+  fill: var(--showcase-accent);
+}
+
+.scene-pin {
+  offset-rotate: 0deg;
+  animation: scene-travel 6s var(--ease) infinite;
+}
+
+.scene-pin circle {
+  fill: var(--showcase-bg);
+  stroke: var(--showcase-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.scene-pin .scene-pin-core {
+  fill: var(--showcase-accent);
+  stroke: none;
+}
+
+.scene-pin-b {
+  animation-delay: 1.5s;
+}
+
+.scene-pin-b circle {
+  stroke: var(--showcase-text);
+}
+
+.scene-pin-b .scene-pin-core {
+  fill: var(--showcase-text);
+}
+
+@keyframes scene-draw {
+  0% { stroke-dashoffset: 1; }
+  70%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes scene-travel {
+  0% { offset-distance: 0%; }
+  70%, 100% { offset-distance: 100%; }
+}
+
+.auth-showcase-text {
+  position: relative;
+  min-width: 0;
+  padding: 16px 16px 20px;
+  max-width: 34rem;
+  background: var(--showcase-bg);
+  border-top-right-radius: var(--r);
+}
+
+.auth-showcase-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.auth-showcase-lead {
+  margin-top: 8px;
+  color: var(--showcase-muted);
+  line-height: 1.6;
+}
+
+/* Form: fields appear one after another once, 250 ms each */
+.auth-enter > * {
+  animation: auth-rise 250ms var(--ease) both;
+}
+.auth-enter > :nth-child(2) { animation-delay: 60ms; }
+.auth-enter > :nth-child(3) { animation-delay: 120ms; }
+.auth-enter > :nth-child(4) { animation-delay: 180ms; }
+.auth-enter > :nth-child(n + 5) { animation-delay: 240ms; }
+
+@keyframes auth-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (min-width: 1024px) {
+  .auth-split {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 100vh;
+  }
+
+  .auth-showcase {
+    width: auto;
+    flex: 1 1 55%;
+    min-height: 100vh;
+    padding-top: 0;
+  }
+
+  .auth-scene {
+    inset: 0;
+    height: 100%;
+  }
+
+  .auth-showcase-text {
+    padding: 32px 32px 40px;
+  }
+
+  .auth-main {
+    flex: 1 1 45%;
+    justify-content: center;
+    padding: 32px;
+  }
+}
+
+/* Reduced motion: the global rule shortens animations to 0.01 ms; the scene
+   then rests on its final frame (route drawn, pins at their destinations). */
+@media (prefers-reduced-motion: reduce) {
+  .scene-route,
+  .scene-pin {
+    animation-iteration-count: 1;
+  }
+}
