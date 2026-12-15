@@ -1897,3 +1897,9 @@ input[type='range'] {
 .legal a {
   color: var(--accent);
 }
+
+.credit a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

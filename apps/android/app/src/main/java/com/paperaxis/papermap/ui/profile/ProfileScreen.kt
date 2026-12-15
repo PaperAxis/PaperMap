@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -645,5 +646,15 @@ private fun About() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Required in-app by Google Play: privacy policy and account deletion pages.
+        val uri = LocalUriHandler.current
+        Row {
+            TextButton(onClick = { uri.openUri(BuildConfig.API_BASE + "/gizlilik") }) {
+                Text("Gizlilik politikası")
+            }
+            TextButton(onClick = { uri.openUri(BuildConfig.API_BASE + "/hesap-silme") }) {
+                Text("Hesap silme")
+            }
+        }
     }
 }
