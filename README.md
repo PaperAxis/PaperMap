@@ -463,8 +463,8 @@ papermap/
 **Tetikleme:**
 
 - **Sürüm etiketi ile (yayın):** `git tag v3.0.0 && git push origin v3.0.0` →
-  sürüm `3.0.0` olur; APK + IPA GitHub Release'e, APK PaperUpdates'e, IPA
-  AltStore kaynağına yüklenir. Sürüm kuralları: [apps/README.md](apps/README.md#sürüm).
+  sürüm `3.0.0` olur; APK + IPA GitHub Release'e, APK PaperUpdates'e
+  (`papermap-android`), IPA ile AltStore kaynağı PaperUpdates'e (`papermap-ios`) yüklenir. Sürüm kuralları: [apps/README.md](apps/README.md#sürüm).
 - **Elle:** GitHub'da **Actions** → *Native Sürüm (APK + IPA)* → **Run workflow**.
 - `main` ve çalışma dallarına (`ccr-*`, `dev`) `apps/**` değişikliği push'u yalnızca
   derleme denetimi yapar, yayınlamaz.
@@ -542,15 +542,17 @@ yenilenmelidir (ücretsiz Apple ID sınırı).
 
 ### AltStore kaynağı (önerilen)
 
-Workflow her sürümde bir **AltStore kaynağı** (`altstore.json`) üretip
-Release'e ekler. Bu sayede IPA'yı elle indirmeye gerek kalmaz:
+Workflow her sürümde IPA'yı ve bir **AltStore kaynağını** (`altstore.json`)
+PaperUpdates'e, `papermap-ios` ürününe yükler (`ios-publish` işi,
+`PAPERAXIS_PUBLISH_TOKEN_IOS` secret'ı). Depo gizli olduğu için kaynak
+GitHub Release'te değil, giriş istemeyen güncelleme sunucusundadır:
 
 1. iPhone'a [AltStore](https://altstore.io) (veya SideStore) kurun ve
    bilgisayarınızda AltServer'ı çalıştırın.
 2. AltStore → **Browse** → sağ üst **+** → şu kaynak URL'sini ekleyin:
 
    ```
-   https://github.com/PaperAxis/PaperMap/releases/latest/download/altstore.json
+   https://updates.paperaxis.com/papermap-ios/altstore.json
    ```
 
 3. **PaperMap** listede çıkar; **Free** / **Get** ile tek dokunuşla kurulur.
@@ -559,7 +561,8 @@ Release'e ekler. Bu sayede IPA'yı elle indirmeye gerek kalmaz:
 
 ### Elle kurulum (kaynak olmadan)
 
-Release'ten `PaperMap-<sürüm>.ipa`'yı indirip AltStore'da **My Apps → +**
+Release'ten ya da `https://updates.paperaxis.com/papermap-ios/PaperMap-<sürüm>.ipa`
+adresinden IPA'yı indirip AltStore'da **My Apps → +**
 ile seçerek de kurabilirsiniz. Sideloadly kullanıyorsanız IPA'yı uygulamaya
 sürükleyip Apple ID'nizle imzalayın.
 
