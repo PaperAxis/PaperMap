@@ -6,7 +6,7 @@ name: Native Sürüm (APK + IPA)
 #  - Android iki tür derlenir: direct (APK, kendini günceller) ve play (AAB,
 #    Google Play için; güncelleyici ve REQUEST_INSTALL_PACKAGES yok).
 #  - "v*" etiketi ya da elle çalıştırma (Actions > Run workflow): GitHub Release
-#    + PaperUpdates (papermap-android) + AltStore kaynağı.
+#    + PaperUpdates (papermap-android; papermap-ios: IPA + AltStore kaynağı).
 #  - Elle çalıştırmada "version" (ör. 3.0.0) girilirse sürüm odur; iş akışı
 #    v<version> etiketini çalıştırılan commit'e kendisi atar (etiket push'u
 #    gerekmez). Etiket zaten varsa çalışma durur.
@@ -76,7 +76,7 @@ jobs:
             üzerine güncelleme olarak kurulur; uygulama sonraki sürümleri kendisi bildirir.
 
             **iOS (AltStore)** — AltStore/SideStore'da kaynak ekleyin:
-            `${{ github.server_url }}/${{ github.repository }}/releases/latest/download/altstore.json`
+            `https://updates.paperaxis.com/papermap-ios/altstore.json`
             ya da `PaperMap-${{ steps.ver.outputs.version }}.ipa`'yı AltStore "My Apps > +" ile kurun.
 
   android:
@@ -242,63 +242,120 @@ jobs:
           rm -rf Payload && mkdir Payload && cp -R PaperMap.app Payload/
           zip -qr "$GITHUB_WORKSPACE/PaperMap-$APP_VERSION.ipa" Payload
           ls -lh "$GITHUB_WORKSPACE/PaperMap-$APP_VERSION.ipa"
-          cp "$GITHUB_WORKSPACE/apps/assets/icon-only.png" "$GITHUB_WORKSPACE/icon.png"
 
-      - name: AltStore kaynağı oluştur
+      # The repo is private, so AltStore cannot read Release assets. The IPA and the
+      # AltStore source go to PaperUpdates (papermap-ios), which serves them without login.
+      # The icon is the web app's public one: PaperUpdates does not serve .png.
+      - name: PaperUpdates paketini hazırla (IPA + AltStore kaynağı)
         if: env.PUBLISH == 'true'
-        env:
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
+          OUT="$RUNNER_TEMP/papermap-ios"
+          rm -rf "$OUT" && mkdir -p "$OUT"
           IPA="PaperMap-$APP_VERSION.ipa"
-          SIZE=$(wc -c < "$IPA" | tr -d ' ')
-          DATE=$(date -u +%Y-%m-%d)
-          DL="$REPO_URL/releases/download/$TAG/$IPA"
-          ICON="$REPO_URL/releases/download/$TAG/icon.png"
-          cat > altstore.json <<EOF
-          {
-            "name": "PaperMap",
-            "subtitle": "Aile ve arkadaşlarla konum paylaşımı",
-            "identifier": "com.paperaxis.papermap.source",
-            "iconURL": "$ICON",
-            "website": "$REPO_URL",
-            "apps": [
-              {
-                "name": "PaperMap",
-                "bundleIdentifier": "com.paperaxis.papermap",
-                "developerName": "PaperAxis",
-                "subtitle": "Aile ve arkadaşlarla konum paylaşımı",
-                "localizedDescription": "Aile ve arkadaşlarınızla karşılıklı konum paylaşımı ve harita üzerinde canlı takip.",
-                "iconURL": "$ICON",
-                "tintColor": "315BDB",
-                "category": "lifestyle",
-                "version": "$APP_VERSION",
-                "versionDate": "$DATE",
-                "versionDescription": "PaperMap $APP_VERSION (native)",
-                "downloadURL": "$DL",
-                "size": $SIZE,
-                "versions": [
-                  {
-                    "version": "$APP_VERSION",
-                    "date": "$DATE",
-                    "localizedDescription": "PaperMap $APP_VERSION (native)",
-                    "downloadURL": "$DL",
-                    "size": $SIZE,
-                    "minOSVersion": "16.0"
-                  }
-                ]
-              }
-            ]
-          }
-          EOF
-          python3 -m json.tool altstore.json > /dev/null
+          cp "$GITHUB_WORKSPACE/$IPA" "$OUT/$IPA"
+          node -e '
+            const fs = require("fs"), crypto = require("crypto");
+            const [dir, pkg, version, build] = process.argv.slice(1);
+            const base = "https://updates.paperaxis.com/papermap-ios";
+            const icon = "https://maps.paperaxis.com/icon-512.png";
+            const buf = fs.readFileSync(`${dir}/${pkg}`);
+            const now = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+            const day = now.slice(0, 10);
+            const rel = {
+              name: "PaperMap",
+              id: "com.paperaxis.papermap",
+              platform: "ios",
+              version,
+              build: Number(build),
+              package: pkg,
+              sha256: crypto.createHash("sha256").update(buf).digest("hex"),
+              size: buf.length,
+              minOSVersion: "16.0",
+              date: now,
+            };
+            const note = `PaperMap ${version} (native)`;
+            const source = {
+              name: "PaperMap",
+              subtitle: "Aile ve arkadaşlarla konum paylaşımı",
+              identifier: "com.paperaxis.papermap.source",
+              sourceURL: `${base}/altstore.json`,
+              iconURL: icon,
+              website: "https://maps.paperaxis.com",
+              apps: [{
+                name: "PaperMap",
+                bundleIdentifier: "com.paperaxis.papermap",
+                developerName: "PaperAxis",
+                subtitle: "Aile ve arkadaşlarla konum paylaşımı",
+                localizedDescription: "Aile ve arkadaşlarınızla karşılıklı konum paylaşımı ve harita üzerinde canlı takip.",
+                iconURL: icon,
+                tintColor: "315BDB",
+                category: "lifestyle",
+                version,
+                versionDate: day,
+                versionDescription: note,
+                downloadURL: `${base}/${pkg}`,
+                size: buf.length,
+                versions: [{
+                  version,
+                  buildVersion: build,
+                  date: day,
+                  localizedDescription: note,
+                  downloadURL: `${base}/${pkg}`,
+                  size: buf.length,
+                  minOSVersion: "16.0",
+                }],
+              }],
+              news: [],
+            };
+            fs.writeFileSync(`${dir}/releases.ios.json`, JSON.stringify(rel, null, 2) + "\n");
+            fs.writeFileSync(`${dir}/altstore.json`, JSON.stringify(source, null, 2) + "\n");
+            console.log(rel);
+          ' "$OUT" "$IPA" "$APP_VERSION" "$((200 + BUILD_NUMBER))"
+          ls -la "$OUT"
+
+      - name: PaperUpdates paketini sakla
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: papermap-ios-feed
+          path: ${{ runner.temp }}/papermap-ios
+          retention-days: 7
+          if-no-files-found: error
 
       - name: IPA'yı Release'e yükle
         if: env.PUBLISH == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
-          files: |
-            PaperMap-${{ env.APP_VERSION }}.ipa
-            icon.png
-            altstore.json
+          files: PaperMap-${{ env.APP_VERSION }}.ipa
           fail_on_unmatched_files: true
+
+  # Separate Linux job: paperaxis-upload.sh needs sha256sum, which macOS runners lack.
+  ios-publish:
+    needs: [prepare, ios]
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: papermap-ios-feed
+          path: papermap-ios
+
+      - name: PaperUpdates'e yayınla (papermap-ios)
+        env:
+          PAPERAXIS_PUBLISH_TOKEN: ${{ secrets.PAPERAXIS_PUBLISH_TOKEN_IOS }}
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [ -z "$PAPERAXIS_PUBLISH_TOKEN" ]; then
+            echo "::warning::PAPERAXIS_PUBLISH_TOKEN_IOS yok — iOS PaperUpdates yayını atlandı."
+            exit 0
+          fi
+          curl -fsSL https://updates.paperaxis.com/paperaxis-upload.sh -o "$RUNNER_TEMP/paperaxis-upload.sh"
+          # An older upload script skips *.ipa; the server would then refuse releases.ios.json.
+          grep -q '\*\.ipa' "$RUNNER_TEMP/paperaxis-upload.sh" || {
+            echo "::error::Sunucudaki paperaxis-upload.sh .ipa yüklemiyor — PaperUpdates'te .ipa desteği yayında değil."
+            exit 1
+          }
+          bash "$RUNNER_TEMP/paperaxis-upload.sh" papermap-ios --version "$APP_VERSION"
+          echo "::notice::AltStore kaynağı: https://updates.paperaxis.com/papermap-ios/altstore.json"
