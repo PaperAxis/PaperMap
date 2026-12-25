@@ -163,8 +163,9 @@ fun PaperMapRoot(vm: AppViewModel) {
         AlertDialog(
             onDismissRequest = vm::dismissUpdate,
             title = { Text("PaperMap ${release.version} hazır") },
-            text = { Text("Yeni sürümü indirip kurmak ister misin? Kurulumu Android onaylamanı isteyecek.") },
-            confirmButton = { TextButton(onClick = vm::installUpdate) { Text("İndir ve kur") } },
+            text = { Text(if (vm.isDownloaded(release)) "Güncelleme indirildi. Android kurulum için onay isteyecek."
+                else "Kotasız bağlantıda otomatik indirilir. Şimdi indirirsen mobil veri kullanılabilir. Android kurulum için onay isteyecek.") },
+            confirmButton = { TextButton(onClick = vm::installUpdate) { Text("Güncelle") } },
             dismissButton = { TextButton(onClick = vm::dismissUpdate) { Text("Sonra") } },
         )
     }

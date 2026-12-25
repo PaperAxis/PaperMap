@@ -764,6 +764,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Updates
+    fun openUpdate() {
+        updater.pending()?.let { _update.value = it }
+    }
+
+    fun isDownloaded(release: AndroidRelease) = updater.downloaded(release)
+
     fun dismissUpdate() {
         _update.value = null
     }
@@ -772,7 +778,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val release = _update.value ?: return
         _update.value = null
         viewModelScope.launch {
-            _message.value = "Güncelleme indiriliyor"
+            _message.value = "Güncelleme hazırlanıyor"
             updater.downloadAndInstall(release).onFailure {
                 _message.value = it.message ?: "Güncelleme kurulamadı"
             }

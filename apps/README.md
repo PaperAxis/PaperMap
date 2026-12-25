@@ -59,7 +59,13 @@ Giriş / kayıt, canlı harita (kendi konumun + arkadaş ve aile üyelerinin kon
 pil, son güncelleme, durum), konum paylaşımını açma/kapama, arka planda konum
 gönderme, arkadaşlar (liste, istek gönder/kabul et/sil), aileler (liste, üyeler,
 oluştur, davet koduyla katıl, ayrıl), profil (görünen ad, oturumu kapat, Hakkında).
-Android'de PaperUpdates ile uygulama içi güncelleme.
+Android'de doğrudan dağıtılan APK, PaperUpdates'i yaklaşık 6 saatte bir
+kontrol eder. Android pil ve ağ koşullarına göre kontrolü erteleyebilir.
+Bildirim izni varsa her yeni sürüm için bir kez bildirim gösterilir. Kotasız
+ağda yeterli depolama alanı varsa APK otomatik indirilir. Bildirime dokunup
+**Güncelle** seçildiğinde dosya boyutu ve SHA-256 doğrulanır, ardından Android
+kurulum onayını ister. İlk kurulumda PaperMap için uygulama yükleme izni
+gerekebilir. Google Play sürümünün güncellemelerini mağaza yönetir.
 
 **2.1:** sohbet (birebir, grup, aile; konum mesajı gösterimi; canlı mesaj),
 bildirimler (liste, okundu, sistem bildirimi). Android'de uygulama kapalıyken

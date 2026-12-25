@@ -54,6 +54,7 @@ class PaperMapApp : Application() {
         realtime = RealtimeClient(BuildConfig.API_BASE)
         Notifier.ensureChannel(this)
         trackForeground()
+        com.paperaxis.papermap.update.scheduleUpdates(this)
 
         // The socket lives here, not in a screen, so notifications keep arriving
         // while the location service holds the process in the background.

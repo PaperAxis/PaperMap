@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
             i.data = null
             return
         }
+        if (i.getStringExtra(Notifier.EXTRA_OPEN) == "update") {
+            i.removeExtra(Notifier.EXTRA_OPEN)
+            vm.openUpdate()
+            return
+        }
         if (i.getStringExtra(Notifier.EXTRA_OPEN) == Notifier.OPEN_NOTIFICATIONS) {
             i.removeExtra(Notifier.EXTRA_OPEN)
             vm.openNotifications()
