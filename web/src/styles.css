@@ -2101,3 +2101,26 @@ input[type='range'] {
     animation-iteration-count: 1;
   }
 }
+
+.history-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.history-filter span { margin-right: auto; }
+.history-filter button[aria-pressed], .history-filter input {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: inherit;
+  width: auto;
+  cursor: pointer;
+}
+.history-filter button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--card));
+  font-weight: 600;
+}

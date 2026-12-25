@@ -20,8 +20,8 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     override init() {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        manager.distanceFilter = 50
+        manager.desiredAccuracy = kCLLocationAccuracyBest
+        manager.distanceFilter = 5
         manager.pausesLocationUpdatesAutomatically = false
         manager.activityType = .other
         authorization = manager.authorizationStatus
@@ -50,20 +50,35 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         manager.stopMonitoringSignificantLocationChanges()
     }
 
-    /// Latest fix for one-off use (sharing a location in chat). Updates run with a
-    /// 50 m distance filter, so the last fix is current until the device moves;
-    /// without one, waits up to `timeout` seconds. Nil without permission or fix.
+    /// Temporarily allow stationary fixes so chat never reuses an old location.
+    private var pendingFixes = 0
+
     func currentLocation(timeout: TimeInterval = 15) async -> CLLocation? {
-        if let l = lastLocation { return l }
         let status = manager.authorizationStatus
         guard status == .authorizedAlways || status == .authorizedWhenInUse else { return nil }
         if !running { start() }
-        let deadline = Date().addingTimeInterval(timeout)
-        while Date() < deadline {
-            if let l = lastLocation { return l }
-            try? await Task.sleep(nanoseconds: 500_000_000)
+        pendingFixes += 1
+        manager.distanceFilter = kCLDistanceFilterNone
+        defer {
+            pendingFixes -= 1
+            if pendingFixes == 0 { manager.distanceFilter = 5 }
         }
-        return nil
+        let deadline = Date().addingTimeInterval(timeout)
+        var best: CLLocation?
+        var refinementDeadline: Date?
+        while running && Date() < deadline {
+            if let fix = lastLocation, abs(fix.timestamp.timeIntervalSinceNow) <= 5 {
+                if refinementDeadline == nil { refinementDeadline = Date().addingTimeInterval(4) }
+                if fix.horizontalAccuracy <= 15 { return fix }
+                if fix.horizontalAccuracy < (best?.horizontalAccuracy ?? .infinity) {
+                    best = fix
+                }
+            }
+            if let until = refinementDeadline, Date() >= until { return best }
+            do { try await Task.sleep(nanoseconds: 250_000_000) }
+            catch { return nil }
+        }
+        return running ? best : nil
     }
 
     var batteryPercent: Int? {
@@ -93,11 +108,13 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
     }
 
     private func handle(_ location: CLLocation) {
-        guard location.horizontalAccuracy >= 0, location.horizontalAccuracy < 500 else { return }
+        guard abs(location.timestamp.timeIntervalSinceNow) <= 30,
+              location.horizontalAccuracy >= 0, location.horizontalAccuracy < 500 else { return }
         lastLocation = location
-        // At most one upload per 15 s unless the device moved 50 m.
+        // At most one upload per 15 s unless movement or a better fix warrants it.
         if let at = lastSentAt, let prev = lastSent,
-           Date().timeIntervalSince(at) < 15, location.distance(from: prev) < 50 {
+           Date().timeIntervalSince(at) < 15, location.distance(from: prev) < 10,
+           location.horizontalAccuracy >= prev.horizontalAccuracy / 2 {
             return
         }
         lastSentAt = Date()

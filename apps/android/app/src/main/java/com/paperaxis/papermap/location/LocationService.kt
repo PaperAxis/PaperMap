@@ -92,8 +92,10 @@ class LocationService : Service() {
         // socket here so messages and notifications keep arriving.
         val app = PaperMapApp.instance
         scope.launch { app.session.token()?.let { app.realtime.connect(it) } }
-        val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 60_000L)
-            .setMinUpdateDistanceMeters(50f)
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 60_000L)
+            .setMinUpdateDistanceMeters(10f)
+            .setMaxUpdateAgeMillis(0L)
+            .setWaitForAccurateLocation(true)
             .setMinUpdateIntervalMillis(30_000L)
             .build()
         fused.removeLocationUpdates(callback)

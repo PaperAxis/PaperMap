@@ -44,7 +44,11 @@ struct MapScreen: View {
     @State private var confirmSOS = false
     @State private var sosBusy = false
     @State private var placing: PlacingMode?
-    @State private var playIndex = 0
+    @State private var playIndex = 0.0
+    @State private var filteredHistory: LocationHistory?
+    @State private var period = "Son 30 gün"
+    @State private var selectedDay = Date()
+    @State private var showCalendar = false
     @State private var playing = false
     @AppStorage(MapStyleChoice.storageKey) private var mapStyle = MapStyleChoice.auto.rawValue
     @State private var bearing = 0.0
@@ -56,11 +60,37 @@ struct MapScreen: View {
         (MapStyleChoice(rawValue: mapStyle) ?? .auto).variant(dark: colorScheme == .dark)
     }
 
-    private let playTimer = Timer.publish(every: 0.6, on: .main, in: .common).autoconnect()
+    private var visibleHistory: LocationHistory? {
+        guard let full = mapStore.history else { return nil }
+        guard let filteredHistory, filteredHistory.userId == full.userId else { return full }
+        return filteredHistory
+    }
+
+    private func selectPeriod(_ label: String, day: Date? = nil) {
+        playing = false
+        playIndex = 0
+        period = label
+        guard let full = mapStore.history, label != "Son 30 gün" else {
+            filteredHistory = nil
+            return
+        }
+        let calendar = Calendar(identifier: .gregorian)
+        let today = calendar.startOfDay(for: Date())
+        let offset = label == "Bu hafta" ? (calendar.component(.weekday, from: today) + 5) % 7
+            : (label == "Dün" ? 1 : 0)
+        let start = day.map { calendar.startOfDay(for: $0) }
+            ?? calendar.date(byAdding: .day, value: -offset, to: today)!
+        let end = calendar.date(byAdding: .day, value: 1, to: label == "Bu hafta" ? today : start)!
+        let points = full.points.filter { point in
+            guard let time = Format.date(point.recordedAt) else { return false }
+            return time >= start && time < end
+        }
+        filteredHistory = LocationHistory(userId: full.userId, name: full.name, points: points)
+    }
 
     private var sharing: Bool { session.user?.sharingEnabled == true }
 
-    private var historyPoints: [HistoryPoint] { mapStore.history?.points ?? [] }
+    private var historyPoints: [HistoryPoint] { visibleHistory?.points ?? [] }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -69,7 +99,7 @@ struct MapScreen: View {
                 geofences: mapStore.showGeofences ? mapStore.geofences : [],
                 places: mapStore.showPlaces ? mapStore.places : [],
                 meetings: mapStore.showMeetings ? mapStore.meetings : [],
-                history: mapStore.history,
+                history: visibleHistory,
                 playbackIndex: playIndex,
                 pin: mapStore.pin,
                 styleVariant: styleVariant,
@@ -131,18 +161,21 @@ struct MapScreen: View {
         } message: {
             Text("Tüm arkadaşlarına ve aile üyelerine acil durum bildirimi ve son konumun gönderilecek. Onaylıyor musun?")
         }
-        .onReceive(playTimer) { _ in
+        .task(id: playing) {
             guard playing else { return }
-            if playIndex < historyPoints.count - 1 {
-                playIndex += 1
-            } else {
-                playing = false
+            let end = Double(historyPoints.count - 1)
+            var previous = ProcessInfo.processInfo.systemUptime
+            while playing && playIndex < end {
+                do { try await Task.sleep(nanoseconds: 16_666_667) }
+                catch { return }
+                guard !Task.isCancelled, playing else { return }
+                let now = ProcessInfo.processInfo.systemUptime
+                playIndex = min(end, playIndex + min(now - previous, 0.1) / 0.6)
+                previous = now
             }
-        }
-        .onChange(of: mapStore.history) { _ in
-            playIndex = 0
             playing = false
         }
+        .onChange(of: mapStore.history?.id) { _ in selectPeriod("Son 30 gün") }
         .task { await mapStore.loadAll() }
     }
 
@@ -275,12 +308,30 @@ struct MapScreen: View {
                 Button("İptal") { Task { await cancelTrip() } }
             }
         }
-        if let history = mapStore.history {
+        if let history = visibleHistory {
             MapBanner(
                 icon: "clock.arrow.circlepath",
-                text: "\(history.name) · son 30 günlük konum geçmişi"
+                text: "\(history.name) · Geçmiş"
                     + (history.points.isEmpty ? " — kayıt yok" : " (\(history.points.count) nokta)")
             ) {
+                Menu(period) {
+                    ForEach(["Bugün", "Dün", "Bu hafta", "Son 30 gün"], id: \.self) { label in
+                        Button(label) { selectPeriod(label) }
+                    }
+                    Button("Tarih seç") { showCalendar = true }
+                }
+                .sheet(isPresented: $showCalendar) {
+                    VStack {
+                        DatePicker("Tarih", selection: $selectedDay,
+                                   in: Date().addingTimeInterval(-30 * 86400)...Date(),
+                                   displayedComponents: .date)
+                            .datePickerStyle(.graphical)
+                        Button("Göster") {
+                            selectPeriod(selectedDay.formatted(date: .numeric, time: .omitted), day: selectedDay)
+                            showCalendar = false
+                        }
+                    }.padding()
+                }
                 Button("Kapat") { mapStore.history = nil }
             }
         }
@@ -305,10 +356,10 @@ struct MapScreen: View {
 
     private var playbackBar: some View {
         let points = historyPoints
-        let idx = min(playIndex, points.count - 1)
+        let idx = min(Int(playIndex), points.count - 1)
         return HStack(spacing: 12) {
             Button {
-                if !playing && playIndex >= points.count - 1 { playIndex = 0 }
+                if !playing && playIndex >= Double(points.count - 1) { playIndex = 0 }
                 playing.toggle()
             } label: {
                 PaSymbol(playing ? "pause.fill" : "play.fill")
@@ -320,7 +371,7 @@ struct MapScreen: View {
                     get: { Double(idx) },
                     set: { value in
                         playing = false
-                        playIndex = Int(value.rounded())
+                        playIndex = value.rounded()
                     }
                 ),
                 in: 0...Double(max(points.count - 1, 1)),

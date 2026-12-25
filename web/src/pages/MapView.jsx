@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { dateKey, filterHistory, playbackPosition } from '../lib/history.js';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -106,7 +107,11 @@ export default function MapView() {
   const [mapStyleId, setMapStyleId] = useState(loadMapStylePref);
   const mapVariant = resolveMapStyle(mapStyleId, mapTheme);
 
-  const [history, setHistory] = useState(null); // { userId, name, points }
+  const [track, setHistory] = useState(null);
+  const [period, setPeriod] = useState('all');
+  const history = useMemo(() => track && ({
+    ...track, points: filterHistory(track.points, period),
+  }), [track, period]); // { userId, name, points }
   const [playIndex, setPlayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [sosConfirm, setSosConfirm] = useState(false);
@@ -315,6 +320,15 @@ export default function MapView() {
   useEffect(() => {
     historyRef.current = history?.points || [];
     syncHistoryLayers();
+    const map = mapRef.current;
+    if (map && history?.points.length) {
+      const bounds = new maplibregl.LngLatBounds(
+        [history.points[0].lng, history.points[0].lat],
+        [history.points[0].lng, history.points[0].lat],
+      );
+      for (const p of history.points) bounds.extend([p.lng, p.lat]);
+      map.fitBounds(bounds, { padding: 60, maxZoom: 16 });
+    }
   }, [history]);
 
   // Yeni gecmis acilinca oynatmayi sifirla
@@ -334,7 +348,7 @@ export default function MapView() {
       }
       return;
     }
-    const p = points[Math.min(playIndex, points.length - 1)];
+    const p = playbackPosition(points, playIndex);
     if (!playbackMarkerRef.current) {
       const el = document.createElement('div');
       el.className = 'playback-dot';
@@ -351,10 +365,16 @@ export default function MapView() {
     if (!playing) return undefined;
     const points = history?.points || [];
     if (points.length < 2) return undefined;
-    const timer = setInterval(() => {
-      setPlayIndex((i) => Math.min(i + 1, points.length - 1));
-    }, 600);
-    return () => clearInterval(timer);
+    let previous = performance.now();
+    let frame;
+    function advance(now) {
+      const step = Math.max(0, Math.min(now - previous, 100)) / 600;
+      previous = now;
+      setPlayIndex(i => Math.min(i + step, points.length - 1));
+      frame = requestAnimationFrame(advance);
+    }
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
   }, [playing, history]);
 
   // İz sonuna gelince oynatmayi durdur
@@ -735,16 +755,8 @@ export default function MapView() {
     setGeoError('');
     try {
       const d = await api(`/api/location/history/${target.userId}`);
+      setPeriod('all');
       setHistory({ userId: target.userId, name: target.displayName, points: d.points });
-      const map = mapRef.current;
-      if (map && d.points.length > 0) {
-        const bounds = new maplibregl.LngLatBounds(
-          [d.points[0].lng, d.points[0].lat],
-          [d.points[0].lng, d.points[0].lat],
-        );
-        for (const p of d.points) bounds.extend([p.lng, p.lat]);
-        map.fitBounds(bounds, { padding: 60, maxZoom: 16 });
-      }
     } catch (err) {
       setGeoError(err.message);
     }
@@ -1032,11 +1044,20 @@ export default function MapView() {
         </div>
       )}
       {history && (
-        <div className="geo-banner">
-          {history.name} · son 30 günlük konum geçmişi
+        <div className="geo-banner history-filter">
+          <span>{history.name} · Konum geçmişi
           {history.points.length > 0
             ? ` (${history.points.length} nokta)`
-            : ' — kayıt yok'}{' '}
+            : ' — kayıt yok'}</span>
+          {Object.entries({ today: 'Bugün', yesterday: 'Dün', week: 'Bu hafta', all: 'Son 30 gün' }).map(([key, label]) => (
+            <button type="button" key={key} aria-pressed={period === key} onClick={() => setPeriod(key)}>
+              {label}
+            </button>
+          ))}
+          <input type="date" aria-label="Geçmiş tarihi"
+            min={dateKey(new Date(Date.now() - 30 * 86400000))} max={dateKey(new Date())}
+            value={period.includes('-') ? period : ''}
+            onChange={e => setPeriod(e.target.value || 'all')} />
           <button type="button" className="link-btn" onClick={() => setHistory(null)}>
             Kapat
           </button>
@@ -1107,7 +1128,7 @@ export default function MapView() {
             type="range"
             min="0"
             max={history.points.length - 1}
-            value={Math.min(playIndex, history.points.length - 1)}
+            value={Math.min(Math.floor(playIndex), history.points.length - 1)}
             onChange={(e) => {
               setPlaying(false);
               setPlayIndex(Number(e.target.value));
@@ -1116,7 +1137,7 @@ export default function MapView() {
           <span className="playback-time">
             {new Date(
               history.points[
-                Math.min(playIndex, history.points.length - 1)
+                Math.min(Math.floor(playIndex), history.points.length - 1)
               ].recordedAt,
             ).toLocaleString('tr-TR', {
               day: 'numeric',

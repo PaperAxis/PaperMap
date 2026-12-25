@@ -1,7 +1,7 @@
 // Tarayici konum API'si (navigator.geolocation). Konum yalniz sayfa acikken
 // izlenir; arka planda paylasim native Android/iOS uygulamalarindadir.
 
-const OPTIONS = { enableHighAccuracy: true, maximumAge: 5000 };
+const OPTIONS = { enableHighAccuracy: true, maximumAge: 0 };
 
 function toPos(pos) {
   return {

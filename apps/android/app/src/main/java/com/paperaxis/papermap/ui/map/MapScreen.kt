@@ -45,6 +45,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
+import java.time.LocalDate
+import java.time.ZoneId
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -145,7 +148,31 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
     val candidates by mapVm.candidates.collectAsStateWithLifecycle()
     val myTrip by mapVm.myTrip.collectAsStateWithLifecycle()
     val peerTrips by mapVm.peerTrips.collectAsStateWithLifecycle()
-    val history by mapVm.history.collectAsStateWithLifecycle()
+    val track by mapVm.history.collectAsStateWithLifecycle()
+    var period by remember(track) { mutableStateOf("Son 30 gün") }
+    var dateMenu by remember(track) { mutableStateOf(false) }
+    val history = remember(track, period) {
+        track?.let { full ->
+            val today = LocalDate.now()
+            val start = when (period) {
+                "Son 30 gün" -> null
+                "Bugün" -> today
+                "Dün" -> today.minusDays(1)
+                "Bu hafta" -> today.minusDays(today.dayOfWeek.value - 1L)
+                else -> LocalDate.parse(period)
+            }
+            if (start == null) full else {
+                val zone = ZoneId.systemDefault()
+                val from = start.atStartOfDay(zone).toInstant()
+                val until = (if (period == "Bu hafta") today else start)
+                    .plusDays(1).atStartOfDay(zone).toInstant()
+                full.copy(points = full.points.filter { point ->
+                    val time = runCatching { Instant.parse(point.recordedAt ?: "") }.getOrNull()
+                    time != null && time >= from && time < until
+                })
+            }
+        }
+    }
     val sos by mapVm.sos.collectAsStateWithLifecycle()
     val locationRequest by mapVm.locationRequest.collectAsStateWithLifecycle()
     val notice by mapVm.notice.collectAsStateWithLifecycle()
@@ -264,8 +291,10 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
         }
         @SuppressLint("MissingPermission")
         fun start() {
-            val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10_000L)
-                .setMinUpdateIntervalMillis(5_000L)
+            val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 5_000L)
+                .setMinUpdateIntervalMillis(2_500L)
+                .setMaxUpdateAgeMillis(0L)
+                .setWaitForAccurateLocation(true)
                 .build()
             runCatching { fused.requestLocationUpdates(req, callback, Looper.getMainLooper()) }
         }
@@ -356,28 +385,44 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
     }
 
     // History trail and playback.
-    LaunchedEffect(history) {
+    LaunchedEffect(history, period) {
+        fitPoints(map, history?.points.orEmpty())
         playIndex = 0
         playing = false
     }
     LaunchedEffect(style, history) {
         style?.getSourceAs<GeoJsonSource>(HISTORY_SOURCE)?.setGeoJson(historyCollection(history?.points.orEmpty()))
     }
-    LaunchedEffect(style, history, playIndex) {
+    var fraction by remember(history, period) { mutableStateOf(0.0) }
+    LaunchedEffect(style, history, period, playing, playIndex, if (playing) null else fraction) {
         val src = style?.getSourceAs<GeoJsonSource>(PLAYBACK_SOURCE) ?: return@LaunchedEffect
-        val p = history?.points?.getOrNull(playIndex)
-        src.setGeoJson(
-            if (p == null) FeatureCollection.fromFeatures(emptyList<Feature>())
-            else FeatureCollection.fromFeature(Feature.fromGeometry(Point.fromLngLat(p.lng, p.lat))),
-        )
-    }
-    LaunchedEffect(playing) {
-        val count = history?.points?.size ?: 0
-        while (playing && playIndex < count - 1) {
-            delay(600)
-            playIndex += 1
+        val points = history?.points.orEmpty()
+        val a = points.getOrNull(playIndex)
+        if (a == null) {
+            src.setGeoJson(FeatureCollection.fromFeatures(emptyList<Feature>()))
+            return@LaunchedEffect
         }
-        playing = false
+        val b = points.getOrNull(playIndex + 1) ?: a
+        fun render(t: Double) {
+            val point = Point.fromLngLat(a.lng + (b.lng - a.lng) * t, a.lat + (b.lat - a.lat) * t)
+            src.setGeoJson(FeatureCollection.fromFeature(Feature.fromGeometry(point)))
+        }
+        render(fraction)
+        if (!playing) return@LaunchedEffect
+        if (playIndex >= points.lastIndex) {
+            playing = false
+            return@LaunchedEffect
+        }
+        var previous = withFrameNanos { it }
+        while (fraction < 1.0) {
+            val now = withFrameNanos { it }
+            fraction = (fraction + (now - previous).coerceAtMost(100_000_000L) / 600_000_000.0).coerceAtMost(1.0)
+            previous = now
+            render(fraction)
+        }
+        fraction = 0.0
+        playIndex++
+        if (playIndex == points.lastIndex) playing = false
     }
 
     // "Haritada göster" from a chat place message.
@@ -396,7 +441,7 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
     fun showHistory(userId: String, name: String) {
         panel = null
         selection = null
-        mapVm.showHistory(userId, name) { points -> fitPoints(map, points) }
+        mapVm.showHistory(userId, name) { }
     }
 
     // Map taps: pick a point while placing, otherwise open what was tapped.
@@ -526,7 +571,29 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
             }
             history?.let { h ->
                 val count = if (h.points.isNotEmpty()) " (${h.points.size} nokta)" else " — kayıt yok"
-                MapBanner("${h.name} · son 30 günlük konum geçmişi$count") {
+                MapBanner("${h.name} · Geçmiş$count") {
+                    Box {
+                        TextButton(onClick = { dateMenu = true }) { Text(period) }
+                        DropdownMenu(expanded = dateMenu, onDismissRequest = { dateMenu = false }) {
+                            listOf("Bugün", "Dün", "Bu hafta", "Son 30 gün").forEach { label ->
+                                DropdownMenuItem(text = { Text(label) }, onClick = {
+                                    dateMenu = false
+                                    period = label
+                                })
+                            }
+                            DropdownMenuItem(text = { Text("Tarih seç") }, onClick = {
+                                dateMenu = false
+                                val now = LocalDate.now()
+                                val day = runCatching { LocalDate.parse(period) }.getOrDefault(now)
+                                android.app.DatePickerDialog(context, { _, y, m, d ->
+                                    period = LocalDate.of(y, m + 1, d).toString()
+                                }, day.year, day.monthValue - 1, day.dayOfMonth).apply {
+                                    datePicker.maxDate = System.currentTimeMillis()
+                                    datePicker.minDate = datePicker.maxDate - 30L * 86_400_000
+                                }.show()
+                            })
+                        }
+                    }
                     TextButton(onClick = mapVm::closeHistory) { Text("Kapat") }
                 }
             }
@@ -627,6 +694,7 @@ fun MapScreen(vm: AppViewModel, user: User, mapVm: MapViewModel = viewModel()) {
                     },
                     onSeek = {
                         playing = false
+                        fraction = 0.0
                         playIndex = it.coerceIn(0, h.points.size - 1)
                     },
                 )

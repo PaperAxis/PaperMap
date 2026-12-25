@@ -151,7 +151,7 @@ struct MapLibreView: UIViewRepresentable {
     var places: [SavedPlace] = []
     var meetings: [Meeting] = []
     var history: LocationHistory? = nil
-    var playbackIndex: Int = 0
+    var playbackIndex: Double = 0
     var pin: MapPin? = nil
     /// Style variant to draw (MapStyleChoice.variant): light, dark, terrain, night, satellite.
     let styleVariant: String
@@ -344,7 +344,7 @@ struct MapLibreView: UIViewRepresentable {
             if !list.isEmpty { map.addAnnotations(list) }
         }
 
-        func sync(history: LocationHistory?, playbackIndex: Int, on map: MLNMapView) {
+        func sync(history: LocationHistory?, playbackIndex: Double, on map: MLNMapView) {
             if history?.id != lastHistoryId {
                 lastHistoryId = history?.id
                 if let line = historyLine { map.removeAnnotation(line) }
@@ -374,8 +374,14 @@ struct MapLibreView: UIViewRepresentable {
                 }
             }
             if let playback, !historyCoords.isEmpty {
-                let idx = min(max(playbackIndex, 0), historyCoords.count - 1)
-                playback.coordinate = historyCoords[idx]
+                let idx = min(max(Int(playbackIndex), 0), historyCoords.count - 1)
+                let a = historyCoords[idx]
+                let b = historyCoords[min(idx + 1, historyCoords.count - 1)]
+                let t = playbackIndex - Double(idx)
+                playback.coordinate = CLLocationCoordinate2D(
+                    latitude: a.latitude + (b.latitude - a.latitude) * t,
+                    longitude: a.longitude + (b.longitude - a.longitude) * t
+                )
             }
         }
 
